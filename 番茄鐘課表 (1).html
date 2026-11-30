@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>番茄鐘課表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBFAF7; --surface:#FFFFFF; --ink:#1F2A2C; --muted:#6B7476; --line:#E4E2DC;
+  --tomato:#D93A28; --tomato-soft:#FBE3DE; --leaf:#2F6B3A; --leaf-soft:#E1EEE2; --rest:#C9CFC6;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#151B1C; --surface:#1E2627; --ink:#ECEDE8; --muted:#9AA3A4; --line:#2F3A3B;
+    --tomato:#F0614D; --tomato-soft:#3A2320; --leaf:#7DBA86; --leaf-soft:#223325; --rest:#3C4747;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151B1C; --surface:#1E2627; --ink:#ECEDE8; --muted:#9AA3A4; --line:#2F3A3B;
+  --tomato:#F0614D; --tomato-soft:#3A2320; --leaf:#7DBA86; --leaf-soft:#223325; --rest:#3C4747;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-size:16px; line-height:1.6;
+}
+.wrap{max-width:880px; margin:0 auto; padding:40px 20px 64px}
+header h1{
+  font-family:"Noto Serif TC","Songti TC",serif; font-weight:900;
+  font-size:clamp(2.2rem,6vw,3.4rem); line-height:1.15; margin:0 0 8px; letter-spacing:.02em;
+}
+header p{margin:0; color:var(--muted); max-width:36em}
+.rule{display:flex; gap:6px; margin:20px 0 32px; align-items:center; color:var(--muted); font-size:.9rem}
+.rule span.f{width:50px;height:10px;border-radius:5px;background:var(--tomato)}
+.rule span.b{width:10px;height:10px;border-radius:5px;background:var(--rest)}
+
+form{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:22px; display:grid; gap:18px;
+}
+.row{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+@media (max-width:620px){.row{grid-template-columns:1fr 1fr}.row .n{grid-column:span 2}}
+label{display:block; font-weight:500; font-size:.95rem; margin-bottom:6px}
+input,select{
+  width:100%; font:inherit; color:var(--ink); background:var(--bg);
+  border:1px solid var(--line); border-radius:8px; padding:10px 12px;
+}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--tomato); outline-offset:2px}
+.subjects{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px}
+.subj{display:flex; align-items:center; gap:8px}
+.dot{flex:none; width:14px; height:14px; border-radius:50%}
+.actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+button{
+  font:inherit; font-weight:700; border-radius:999px; padding:11px 22px; cursor:pointer;
+  border:1px solid var(--tomato); background:var(--tomato); color:#fff;
+}
+button.ghost{background:transparent; color:var(--ink); border-color:var(--line); font-weight:500}
+.err{color:var(--tomato); font-weight:500; margin:0}
+
+#result{margin-top:40px}
+.summary{display:flex; flex-wrap:wrap; gap:8px 28px; align-items:baseline; margin-bottom:18px}
+.summary h2{font-family:"Noto Serif TC",serif; font-size:1.6rem; margin:0}
+.summary .tally{color:var(--muted)}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px}
+.chip{display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:.9rem; background:var(--surface)}
+
+.now{
+  border-left:6px solid var(--tomato); background:var(--tomato-soft);
+  border-radius:0 12px 12px 0; padding:14px 18px; margin-bottom:22px;
+  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+}
+.now.rest{border-color:var(--leaf); background:var(--leaf-soft)}
+.now .what{font-weight:700}
+.now .clock{font-family:"Noto Serif TC",serif; font-size:2rem; font-weight:900; font-variant-numeric:tabular-nums}
+
+.bar-scroll{overflow-x:auto; margin-bottom:6px}
+.bar{display:flex; height:34px; min-width:560px; border-radius:8px; overflow:hidden; background:var(--line)}
+.bar div{height:100%; border-right:1px solid var(--bg)}
+.bar .brk{background:var(--rest)}
+.bar .free{background:repeating-linear-gradient(45deg,var(--line),var(--line) 4px,transparent 4px,transparent 8px)}
+.bar .cur{box-shadow:inset 0 0 0 3px var(--ink)}
+.axis{display:flex; justify-content:space-between; color:var(--muted); font-size:.85rem; min-width:560px; margin-bottom:28px}
+
+table{width:100%; border-collapse:collapse}
+.tbl{overflow-x:auto}
+th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap}
+th{font-weight:500; color:var(--muted); font-size:.9rem}
+td.time{font-variant-numeric:tabular-nums}
+tr.brk td{color:var(--muted); font-size:.92rem}
+tr.cur td{background:var(--tomato-soft)}
+tr.cur.brk td{background:var(--leaf-soft)}
+.tag{display:inline-flex; align-items:center; gap:8px; font-weight:500}
+.n-col{color:var(--muted); font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:no-preference){
+  #result.show{animation:rise .35s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+@media print{
+  form,.now,.actions,.rule{display:none!important}
+  body{background:#fff;color:#000}
+  .wrap{padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>番茄鐘課表</h1>
+    <p>輸入讀書時段和科目，自動排出一天的番茄鐘：每顆 25 分鐘專注，接著休息 5 分鐘。</p>
+    <div class="rule" aria-hidden="true"><span class="f"></span><span class="b"></span><span class="f"></span><span class="b"></span><span class="f"></span><span class="b"></span>&nbsp;25 分專注 ＋ 5 分休息</div>
+  </header>
+
+  <form id="f" novalidate>
+    <div class="row">
+      <div><label for="start">幾點開始</label><input type="time" id="start" value="09:00" required></div>
+      <div><label for="end">幾點結束</label><input type="time" id="end" value="17:00" required></div>
+      <div class="n"><label for="count">幾個科目</label><input type="number" id="count" min="1" max="12" value="3" inputmode="numeric"></div>
+    </div>
+    <div>
+      <label>科目名稱（可修改）</label>
+      <div class="subjects" id="subjects"></div>
+    </div>
+    <div>
+      <label for="mode">科目怎麼排</label>
+      <select id="mode">
+        <option value="block">集中：同一科連續讀完再換下一科</option>
+        <option value="rotate">輪流：每 2 顆番茄換一科</option>
+        <option value="each">交錯：每顆番茄都換科</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button type="submit">產生課表</button>
+      <button type="button" class="ghost" id="print" hidden>列印課表</button>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+  </form>
+
+  <section id="result" aria-live="polite"></section>
+</div>
+
+<script>
+const COLORS = ["#D93A28","#2F6B3A","#2D5FA8","#C9871A","#7A4AA0","#1F8A8A","#B8467A","#5A6B2A","#8A5A3A","#3A7BD5","#C4572B","#4F6D7A"];
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const fmt = m => pad(Math.floor(m/60)%24) + ":" + pad(m%60);
+const toMin = s => { const [h,m] = s.split(":").map(Number); return h*60+m; };
+let names = [];
+let plan = null;
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem("pomo-plan") || "null");
+    if(s){ $("start").value=s.start; $("end").value=s.end; $("count").value=s.count; $("mode").value=s.mode; names=s.names||[]; }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem("pomo-plan", JSON.stringify({start:$("start").value,end:$("end").value,count:$("count").value,mode:$("mode").value,names})); }catch(e){}
+}
+
+function renderSubjects(){
+  let n = Math.max(1, Math.min(12, parseInt($("count").value)||1));
+  const box = $("subjects");
+  // keep typed names
+  box.querySelectorAll("input").forEach((el,i)=>{ names[i]=el.value; });
+  box.innerHTML = "";
+  for(let i=0;i<n;i++){
+    const d = document.createElement("div");
+    d.className = "subj";
+    d.innerHTML = `<span class="dot" style="background:${COLORS[i]}"></span><input aria-label="第 ${i+1} 個科目" value="">`;
+    d.querySelector("input").value = names[i] || `科目 ${i+1}`;
+    box.appendChild(d);
+  }
+}
+
+function build(){
+  const err = $("err"); err.textContent = "";
+  const s = $("start").value, e = $("end").value;
+  if(!s || !e){ err.textContent = "請填入開始和結束時間。"; return; }
+  let start = toMin(s), end = toMin(e);
+  if(end <= start){ err.textContent = "結束時間要晚於開始時間。"; return; }
+  if(end - start < 25){ err.textContent = "時段至少要 25 分鐘，才排得下一顆番茄。"; return; }
+
+  const inputs = [...$("subjects").querySelectorAll("input")];
+  names = inputs.map((el,i)=> el.value.trim() || `科目 ${i+1}`);
+  const n = names.length;
+
+  // count pomodoros: 25 + (5 + 25)*(k-1) <= total
+  const total = end - start;
+  const k = 1 + Math.floor((total - 25) / 30);
+
+  // assign subjects
+  const mode = $("mode").value;
+  const assign = [];
+  if(mode === "block"){
+    const base = Math.floor(k/n), extra = k % n;
+    for(let i=0;i<n;i++){ const c = base + (i<extra?1:0); for(let j=0;j<c;j++) assign.push(i); }
+  }else if(mode === "rotate"){
+    for(let i=0;i<k;i++) assign.push(Math.floor(i/2) % n);
+  }else{
+    for(let i=0;i<k;i++) assign.push(i % n);
+  }
+
+  const blocks = [];
+  let t = start, count = new Array(n).fill(0);
+  for(let i=0;i<k;i++){
+    const sub = assign[i];
+    count[sub]++;
+    blocks.push({type:"focus", s:t, e:t+25, sub, idx:count[sub], no:i+1});
+    t += 25;
+    if(i < k-1){ blocks.push({type:"break", s:t, e:t+5}); t += 5; }
+  }
+  if(t < end) blocks.push({type:"free", s:t, e:end});
+
+  plan = {start, end, blocks, names, count, k};
+  save();
+  render();
+  $("print").hidden = false;
+}
+
+function nowMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes() + d.getSeconds()/60; }
+
+function render(){
+  if(!plan) return;
+  const {start,end,blocks,names,count,k} = plan;
+  const total = end - start;
+  const now = nowMin();
+  const cur = blocks.findIndex(b => now >= b.s && now < b.e);
+  const focusMin = k*25;
+
+  const label = b => b.type==="focus" ? names[b.sub] : b.type==="break" ? "休息" : "自由時間";
+
+  let nowHtml = "";
+  if(cur >= 0){
+    const b = blocks[cur];
+    const left = Math.max(0, (b.e - now)*60);
+    const mm = Math.floor(left/60), ss = Math.floor(left%60);
+    nowHtml = `<div class="now ${b.type!=="focus"?"rest":""}">
+      <div><div class="what">現在：${esc(label(b))}${b.type==="focus"?`（第 ${b.no} 顆番茄）`:""}</div>
+      <div>${fmt(b.s)}–${fmt(b.e)}</div></div>
+      <div class="clock" aria-label="剩餘時間">${pad(mm)}:${pad(ss)}</div></div>`;
+  }
+
+  const bar = blocks.map((b,i)=>{
+    const w = (b.e-b.s)/total*100;
+    const bg = b.type==="focus" ? `background:${COLORS[b.sub]}` : "";
+    const cls = b.type==="focus" ? "" : b.type==="break" ? "brk" : "free";
+    return `<div class="${cls} ${i===cur?"cur":""}" style="width:${w}%;${bg}" title="${fmt(b.s)}–${fmt(b.e)} ${esc(label(b))}"></div>`;
+  }).join("");
+
+  const ticks = [];
+  const steps = 4;
+  for(let i=0;i<=steps;i++) ticks.push(`<span>${fmt(Math.round(start + total*i/steps))}</span>`);
+
+  const rows = blocks.map((b,i)=>{
+    if(b.type==="focus"){
+      return `<tr class="${i===cur?"cur":""}"><td class="n-col">${b.no}</td><td class="time">${fmt(b.s)} – ${fmt(b.e)}</td>
+        <td><span class="tag"><span class="dot" style="background:${COLORS[b.sub]}"></span>${esc(names[b.sub])}</span></td>
+        <td>專注 25 分</td><td class="n-col">本科第 ${b.idx} 顆</td></tr>`;
+    }
+    const lab = b.type==="break" ? "休息 5 分" : `剩下 ${b.e-b.s} 分（不足一顆番茄）`;
+    return `<tr class="brk ${i===cur?"cur":""}"><td></td><td class="time">${fmt(b.s)} – ${fmt(b.e)}</td><td>${b.type==="break"?"休息":"自由時間"}</td><td>${lab}</td><td></td></tr>`;
+  }).join("");
+
+  const chips = names.map((nm,i)=>`<span class="chip"><span class="dot" style="background:${COLORS[i]}"></span>${esc(nm)}：${count[i]} 顆・${count[i]*25} 分</span>`).join("");
+
+  const r = $("result");
+  const first = !r.innerHTML;
+  r.innerHTML = `
+    <div class="summary"><h2>今天的課表</h2>
+      <span class="tally">${fmt(start)}–${fmt(end)}，共 ${k} 顆番茄，專注 ${Math.floor(focusMin/60)} 小時 ${focusMin%60} 分</span></div>
+    <div class="chips">${chips}</div>
+    ${nowHtml}
+    <div class="bar-scroll"><div class="bar" role="img" aria-label="一天時間分配圖">${bar}</div>
+    <div class="axis">${ticks.join("")}</div></div>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>時間</th><th>科目</th><th>內容</th><th>進度</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  if(first){ r.classList.add("show"); }
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+load();
+renderSubjects();
+$("count").addEventListener("input", renderSubjects);
+$("subjects").addEventListener("input", e=>{ const i=[...$("subjects").querySelectorAll("input")].indexOf(e.target); names[i]=e.target.value; });
+$("f").addEventListener("submit", e=>{ e.preventDefault(); build(); });
+$("print").addEventListener("click", ()=>window.print());
+setInterval(()=>{ if(plan) render(); }, 1000);
+</script>
+</body>
+</html>
